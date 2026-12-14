@@ -1,13 +1,15 @@
 package com.alumni.portal.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "post_images")
 public class PostImage {
     @Id private Long postId;
     private String contentType;
-    @Column(length = 2_097_152) private byte[] data;
+    @JdbcTypeCode(SqlTypes.VARBINARY) private byte[] data;
 
     protected PostImage() {}
 
