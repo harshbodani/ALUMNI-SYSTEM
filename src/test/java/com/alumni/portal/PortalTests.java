@@ -173,5 +173,9 @@ class PortalTests {
         for (String path : new String[] {"/", "/login", "/register"}) {
             mvc.perform(get(path)).andExpect(status().isOk());
         }
+        // real forms must carry the CSRF token, or sign-in would fail in a browser
+        for (String path : new String[] {"/login", "/register"}) {
+            mvc.perform(get(path)).andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"_csrf\"")));
+        }
     }
 }
