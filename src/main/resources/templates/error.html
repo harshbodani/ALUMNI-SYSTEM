@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Error')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+<div th:replace="~{layout :: alerts}"></div>
+<h1>Something went wrong</h1>
+<p th:text="${status == 404 ? 'That page does not exist.' : (status == 403 ? 'You do not have access to that.' : 'Please go back and try again.')}"></p>
+<p><a th:href="@{/}">Home</a></p>
+</main>
+</body>
+</html>

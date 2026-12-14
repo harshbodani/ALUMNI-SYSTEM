@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Jobs')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+<div th:replace="~{layout :: alerts}"></div>
+<h1>Jobs and internships</h1>
+<form class="card" th:if="${me.role.name() != 'STUDENT'}" th:action="@{/jobs}" method="post">
+  <h2>Post an opening</h2>
+  <label>Title <input name="title" required maxlength="150"></label>
+  <label>Company <input name="company" required maxlength="100"></label>
+  <label>Location <input name="location" required maxlength="100"></label>
+  <label>Description <textarea name="description" rows="3" required maxlength="3000"></textarea></label>
+  <label>Apply link <input type="url" name="applyUrl" required maxlength="300"></label>
+  <button>Post job</button>
+</form>
+<p class="muted" th:if="${jobs.isEmpty()}">No openings yet.</p>
+<article class="card" th:each="j : ${jobs}">
+  <h2 th:text="${j.title}"></h2>
+  <p class="muted" th:text="${j.company} + ' · ' + ${j.location} + ' · posted by ' + ${j.postedBy.name}"></p>
+  <p class="pre" th:text="${j.description}"></p>
+  <a class="button" th:href="${j.applyUrl}" rel="noopener noreferrer" target="_blank">Apply</a>
+  <form th:if="${me.role.name() == 'ADMIN' or j.postedBy.id == me.id}" th:action="@{/jobs/{id}/delete(id=${j.id})}" method="post"><button class="link">Delete</button></form>
+</article>
+</main>
+</body>
+</html>

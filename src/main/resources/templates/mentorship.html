@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Mentorship')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+<div th:replace="~{layout :: alerts}"></div>
+<h1>Mentorship</h1>
+<th:block th:if="${me.role.name() == 'STUDENT'}">
+  <p class="muted">Mentors who share your skills come first. Add skills on your profile for better matches.</p>
+  <p class="muted" th:if="${matches.isEmpty()}">No mentors are available yet.</p>
+  <article class="card" th:each="m : ${matches}">
+    <h2 th:text="${m.mentor().name}"></h2>
+    <p th:text="${m.mentor().headline}"></p>
+    <p th:if="${!m.shared().isEmpty()}" th:text="'You share: ' + ${#strings.listJoin(m.shared(), ', ')}"></p>
+    <form th:action="@{/mentorship}" method="post">
+      <input type="hidden" name="mentorId" th:value="${m.mentor().id}">
+      <label>What do you need help with? <textarea name="message" rows="2" required maxlength="1000"></textarea></label>
+      <button>Request mentorship</button>
+    </form>
+  </article>
+</th:block>
+<h2>Requests</h2>
+<p class="muted" th:if="${requests.isEmpty()}">No requests yet.</p>
+<article class="card" th:each="r : ${requests}" th:with="other=${me.role.name() == 'STUDENT' ? r.mentor : r.student}">
+  <h3 th:text="${other.name}"></h3>
+  <p class="pre" th:text="${r.message}"></p>
+  <p class="muted" th:text="${#strings.capitalize(r.status.name().toLowerCase())}"></p>
+  <p th:if="${r.status.name() == 'ACCEPTED'}">Contact: <a th:href="'mailto:' + ${other.email}" th:text="${other.email}"></a></p>
+  <form class="row" th:if="${me.role.name() != 'STUDENT' and r.status.name() == 'PENDING'}" th:action="@{/mentorship/{id}/answer(id=${r.id})}" method="post">
+    <button name="accept" value="true">Accept</button>
+    <button name="accept" value="false" class="secondary">Decline</button>
+  </form>
+</article>
+</main>
+</body>
+</html>

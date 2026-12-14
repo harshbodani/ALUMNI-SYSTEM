@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Sign in')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+<div th:replace="~{layout :: alerts}"></div>
+<form class="card narrow" th:action="@{/login}" method="post">
+  <h1>Sign in</h1>
+  <p class="alert bad" th:if="${param.error}">Wrong email or password, or the account is not approved.</p>
+  <p class="alert bad" th:if="${param.locked}">Too many attempts. Try again in 15 minutes.</p>
+  <p class="alert ok" th:if="${param.logout}">You have signed out.</p>
+  <label>Email <input type="email" name="email" required autocomplete="username"></label>
+  <label>Password <input type="password" name="password" required autocomplete="current-password"></label>
+  <button>Sign in</button>
+  <p>New here? <a th:href="@{/register}">Register</a></p>
+</form>
+</main>
+</body>
+</html>

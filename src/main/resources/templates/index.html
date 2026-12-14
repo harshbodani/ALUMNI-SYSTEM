@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Home')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+<div th:replace="~{layout :: alerts}"></div>
+<section class="hero">
+  <h1>Students and alumni, in one place</h1>
+  <p>Find mentors, share achievements, and hear about jobs and events from people who studied where you did.</p>
+  <p th:if="${me == null}"><a class="button" th:href="@{/register}">Create an account</a> <a th:href="@{/login}">Sign in</a></p>
+  <p th:if="${me != null}"><a class="button" th:href="@{/feed}">Go to the feed</a></p>
+</section>
+</main>
+</body>
+</html>

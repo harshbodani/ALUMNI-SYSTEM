@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Feed')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+<div th:replace="~{layout :: alerts}"></div>
+<form class="card" th:action="@{/feed}" method="post" enctype="multipart/form-data">
+  <label>Share something <textarea name="body" rows="3" required maxlength="2000"></textarea></label>
+  <label>Type <select name="category"><option th:each="c : ${categories}" th:value="${c}" th:text="${#strings.capitalize(c.name().toLowerCase())}"></option></select></label>
+  <label>Photo (optional, up to 2 MB) <input type="file" name="image" accept="image/png,image/jpeg,image/gif"></label>
+  <button>Post</button>
+</form>
+<p class="row">
+  <a th:href="@{/feed}">All</a>
+  <a th:each="c : ${categories}" th:href="@{/feed(category=${c})}" th:text="${#strings.capitalize(c.name().toLowerCase())}"></a>
+</p>
+<p class="muted" th:if="${posts.isEmpty()}">No posts yet.</p>
+<article class="card" th:each="p : ${posts}">
+  <h2 th:text="${p.author.name}"></h2>
+  <p class="muted" th:text="${#strings.capitalize(p.category.name().toLowerCase())} + ' · ' + ${#temporals.format(p.createdAt, 'd MMM yyyy')}"></p>
+  <p class="pre" th:text="${p.body}"></p>
+  <img th:if="${p.hasImage}" th:src="@{/feed/{id}/image(id=${p.id})}" alt="Attached photo">
+  <form th:if="${me.role.name() == 'ADMIN' or p.author.id == me.id}" th:action="@{/feed/{id}/delete(id=${p.id})}" method="post"><button class="link">Delete</button></form>
+</article>
+<p class="row">
+  <a th:if="${posts.hasPrevious()}" th:href="@{/feed(category=${category},page=${posts.number - 1})}">Newer</a>
+  <a th:if="${posts.hasNext()}" th:href="@{/feed(category=${category},page=${posts.number + 1})}">Older</a>
+</p>
+</main>
+</body>
+</html>

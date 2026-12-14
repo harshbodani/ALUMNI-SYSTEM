@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Profile')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+<div th:replace="~{layout :: alerts}"></div>
+<form class="card" th:action="@{/profile}" method="post">
+  <h1>Your profile</h1>
+  <label>Name <input name="name" th:value="${me.name}" required maxlength="100"></label>
+  <label>Headline <input name="headline" th:value="${me.headline}" maxlength="150"></label>
+  <label>Company or college <input name="company" th:value="${me.company}" maxlength="100"></label>
+  <label>Location <input name="location" th:value="${me.location}" maxlength="100"></label>
+  <label>Skills, separated by commas <input name="skills" th:value="${me.skills}" maxlength="500"></label>
+  <label>LinkedIn or portfolio link <input type="url" name="linkedin" th:value="${me.linkedin}" maxlength="300"></label>
+  <label>About <textarea name="bio" rows="4" maxlength="1000" th:text="${me.bio}"></textarea></label>
+  <label class="check" th:if="${me.role.name() == 'ALUMNI'}"><input type="checkbox" name="mentorAvailable" value="true" th:checked="${me.mentorAvailable}"> I am available to mentor students</label>
+  <button>Save</button>
+</form>
+</main>
+</body>
+</html>

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Register')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+<div th:replace="~{layout :: alerts}"></div>
+<form class="card narrow" th:action="@{/register}" method="post">
+  <h1>Create an account</h1>
+  <p class="muted">An admin checks every registration before you can sign in.</p>
+  <label>Full name <input name="name" required maxlength="100"></label>
+  <label>Email <input type="email" name="email" required maxlength="254"></label>
+  <label>Password (10 characters or more) <input type="password" name="password" required minlength="10" maxlength="72" autocomplete="new-password"></label>
+  <label>I am a <select name="role"><option value="STUDENT">Student</option><option value="ALUMNI">Alumni</option></select></label>
+  <label>Skills or interests, separated by commas <input name="skills" maxlength="500"></label>
+  <button>Register</button>
+</form>
+</main>
+</body>
+</html>

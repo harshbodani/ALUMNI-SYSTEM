@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Admin')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+<div th:replace="~{layout :: alerts}"></div>
+<h1>Accounts</h1>
+<h2>Waiting for approval</h2>
+<p class="muted" th:if="${pending.isEmpty()}">Nobody is waiting.</p>
+<article class="card" th:each="u : ${pending}">
+  <h3 th:text="${u.name}"></h3>
+  <p class="muted" th:text="${u.email} + ' · ' + ${u.role}"></p>
+  <form class="row" th:action="@{/admin/users/{id}(id=${u.id})}" method="post">
+    <button name="approve" value="true">Approve</button>
+    <button name="approve" value="false" class="secondary">Reject</button>
+  </form>
+</article>
+<h2>Active</h2>
+<article class="card" th:each="u : ${approved}">
+  <h3 th:text="${u.name}"></h3>
+  <p class="muted" th:text="${u.email} + ' · ' + ${u.role}"></p>
+  <form th:if="${u.role.name() != 'ADMIN'}" th:action="@{/admin/users/{id}(id=${u.id})}" method="post"><button name="approve" value="false" class="secondary">Suspend</button></form>
+</article>
+<h2>Rejected or suspended</h2>
+<p class="muted" th:if="${rejected.isEmpty()}">None.</p>
+<article class="card" th:each="u : ${rejected}">
+  <h3 th:text="${u.name}"></h3>
+  <p class="muted" th:text="${u.email}"></p>
+  <form th:action="@{/admin/users/{id}(id=${u.id})}" method="post"><button name="approve" value="true">Approve</button></form>
+</article>
+</main>
+</body>
+</html>

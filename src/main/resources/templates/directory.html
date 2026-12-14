@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Directory')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+<div th:replace="~{layout :: alerts}"></div>
+<h1>Alumni directory</h1>
+<form class="row" th:action="@{/directory}" method="get">
+  <input name="q" th:value="${q}" placeholder="Name, skill, company or location" aria-label="Search">
+  <button>Search</button>
+</form>
+<p class="muted" th:if="${results.isEmpty()}">No alumni match.</p>
+<article class="card" th:each="a : ${results}">
+  <h2 th:text="${a.name}"></h2>
+  <p th:if="${a.headline}" th:text="${a.headline}"></p>
+  <p class="muted"><span th:text="${a.company}"></span> <span th:text="${a.location}"></span></p>
+  <p th:if="${a.skills}" th:text="${a.skills}"></p>
+  <p th:if="${a.bio}" th:text="${a.bio}"></p>
+  <a th:if="${a.linkedin != null and !a.linkedin.isEmpty()}" th:href="${a.linkedin}" rel="noopener noreferrer" target="_blank">Profile link</a>
+</article>
+<p class="row">
+  <a th:if="${results.hasPrevious()}" th:href="@{/directory(q=${q},page=${results.number - 1})}">Previous</a>
+  <a th:if="${results.hasNext()}" th:href="@{/directory(q=${q},page=${results.number + 1})}">Next</a>
+</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Events')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+<div th:replace="~{layout :: alerts}"></div>
+<h1>Upcoming events</h1>
+<form class="card" th:if="${me.role.name() != 'STUDENT'}" th:action="@{/events}" method="post">
+  <h2>Add an event</h2>
+  <label>Title <input name="title" required maxlength="150"></label>
+  <label>Starts <input type="datetime-local" name="startsAt" required></label>
+  <label>Location or meeting link <input name="location" required maxlength="150"></label>
+  <label>Description <textarea name="description" rows="3" required maxlength="3000"></textarea></label>
+  <button>Add event</button>
+</form>
+<p class="muted" th:if="${events.isEmpty()}">Nothing scheduled.</p>
+<article class="card" th:each="e : ${events}">
+  <h2 th:text="${e.title}"></h2>
+  <p class="muted" th:text="${#temporals.format(e.startsAt, 'd MMM yyyy, h:mm a')} + ' · ' + ${e.location}"></p>
+  <p class="pre" th:text="${e.description}"></p>
+  <p th:text="${e.attendeeIds.size()} + ' going'"></p>
+  <form th:action="@{/events/{id}/rsvp(id=${e.id})}" method="post"><button th:text="${e.attendeeIds.contains(me.id)} ? 'Cancel RSVP' : 'RSVP'"></button></form>
+  <form th:if="${me.role.name() == 'ADMIN' or e.createdBy.id == me.id}" th:action="@{/events/{id}/delete(id=${e.id})}" method="post"><button class="link">Delete</button></form>
+</article>
+</main>
+</body>
+</html>
