@@ -1,6 +1,9 @@
 package com.alumni.portal;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -13,8 +16,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.alumni.portal.model.*;
 import com.alumni.portal.repo.*;
+import com.alumni.portal.service.Mailer;
+import java.time.LocalDateTime;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -31,6 +39,8 @@ class PortalTests {
     private static final String PASSWORD = "a-long-test-password";
 
     @Autowired MockMvc mvc;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+    @MockitoBean Mailer mailer;
     @Autowired UserRepository users;
     @Autowired PostRepository posts;
     @Autowired JobRepository jobs;
@@ -40,7 +50,9 @@ class PortalTests {
 
     private User create(Role role, Status status) {
         String email = UUID.randomUUID() + "@example.com";
-        return users.save(new User("Test " + role, email, encoder.encode(PASSWORD), role, status));
+        User created = new User("Test " + role, email, encoder.encode(PASSWORD), role, status);
+        created.setEmailVerified(true);
+        return users.save(created);
     }
 
     private static RequestPostProcessor as(User u) {
@@ -50,6 +62,81 @@ class PortalTests {
     private void register(String email, String role) throws Exception {
         mvc.perform(post("/register").with(csrf()).param("name", "New Person").param("email", email)
             .param("password", PASSWORD).param("role", role).param("skills", "java"));
+    }
+
+    /** The token from the newest link of this kind sent to this address. */
+    private String emailedToken(String email, String marker) {
+        var body = ArgumentCaptor.forClass(String.class);
+        verify(mailer, atLeastOnce()).send(eq(email), anyString(), body.capture());
+        String text = body.getAllValues().stream().filter(b -> b.contains(marker))
+            .reduce((first, second) -> second).orElseThrow();
+        assertThat(text).contains("https://portal.example" + marker);
+        return text.substring(text.indexOf(marker) + marker.length()).split("\\s")[0];
+    }
+
+    @Test
+    void passwordResetWorksOnceAndEndsOldSessions() throws Exception {
+        User student = create(Role.STUDENT, Status.APPROVED);
+        var session = (MockHttpSession) mvc.perform(formLogin().user("email", student.getEmail()).password(PASSWORD))
+            .andReturn().getRequest().getSession(false);
+        mvc.perform(get("/feed").session(session)).andExpect(status().isOk());
+
+        mvc.perform(post("/forgot").with(csrf()).param("email", student.getEmail()));
+        String token = emailedToken(student.getEmail(), "/reset?token=");
+        mvc.perform(get("/reset").param("token", token)).andExpect(status().isOk());
+        mvc.perform(post("/reset").with(csrf()).param("token", token).param("password", "short"))
+            .andExpect(status().isOk());
+        mvc.perform(post("/reset").with(csrf()).param("token", token).param("password", "a-brand-new-password"))
+            .andExpect(redirectedUrl("/login"));
+        mvc.perform(post("/reset").with(csrf()).param("token", token).param("password", "another-password-1"))
+            .andExpect(redirectedUrl("/forgot"));
+
+        mvc.perform(get("/feed").session(session)).andExpect(redirectedUrl("/login?error"));
+        mvc.perform(formLogin().user("email", student.getEmail()).password(PASSWORD)).andExpect(unauthenticated());
+        mvc.perform(formLogin().user("email", student.getEmail()).password("a-brand-new-password"))
+            .andExpect(authenticated());
+    }
+
+    @Test
+    void expiredLinksFailAndEmailsAreLimited() throws Exception {
+        User student = create(Role.STUDENT, Status.APPROVED);
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(post("/forgot").with(csrf()).param("email", student.getEmail()));
+        }
+        verify(mailer, times(3)).send(eq(student.getEmail()), anyString(), anyString());
+        String token = emailedToken(student.getEmail(), "/reset?token=");
+        jdbc.update("update account_tokens set expires_at = timestamp '2000-01-01 00:00:00' where user_id = ?",
+            student.getId());
+        mvc.perform(post("/reset").with(csrf()).param("token", token).param("password", "a-brand-new-password"))
+            .andExpect(redirectedUrl("/forgot"));
+    }
+
+    @Test
+    void deletingAnAccountNeedsThePasswordAndRemovesItsData() throws Exception {
+        User alumni = create(Role.ALUMNI, Status.APPROVED);
+        User student = create(Role.STUDENT, Status.APPROVED);
+        Post post = posts.save(new Post(alumni, Category.UPDATE, "hello", false));
+        mentorships.save(new MentorshipRequest(student, alumni, "hi"));
+        Job job = jobs.save(new Job(alumni, "t", "c", "l", "d", "https://example.com"));
+        Event own = events.save(new Event(alumni, "t", LocalDateTime.of(2099, 1, 1, 10, 0), "l", "d"));
+        own.getAttendeeIds().add(student.getId());
+        events.save(own);
+        Event other = events.save(new Event(student, "t", LocalDateTime.of(2099, 1, 1, 10, 0), "l", "d"));
+        other.getAttendeeIds().add(alumni.getId());
+        events.save(other);
+
+        mvc.perform(post("/account/delete").with(csrf()).with(as(alumni))
+            .param("password", "wrong-password").param("confirm", "true"));
+        assertThat(users.existsById(alumni.getId())).isTrue();
+
+        mvc.perform(post("/account/delete").with(csrf()).with(as(alumni))
+            .param("password", PASSWORD).param("confirm", "true")).andExpect(redirectedUrl("/login"));
+        assertThat(users.existsById(alumni.getId())).isFalse();
+        assertThat(posts.existsById(post.getId())).isFalse();
+        assertThat(jobs.existsById(job.getId())).isFalse();
+        assertThat(events.existsById(own.getId())).isFalse();
+        assertThat(events.findById(other.getId()).orElseThrow().getAttendeeIds()).doesNotContain(alumni.getId());
+        assertThat(mentorships.findByStudentIdOrderByCreatedAtDesc(student.getId())).isEmpty();
     }
 
     @Test
@@ -63,6 +150,10 @@ class PortalTests {
         mvc.perform(post("/admin/users/" + created.getId()).with(csrf())
             .with(user("admin@example.com").roles("ADMIN")).param("approve", "true"))
             .andExpect(redirectedUrl("/admin"));
+        // approved, but the address is not confirmed yet
+        mvc.perform(formLogin().user("email", "new@example.com").password(PASSWORD)).andExpect(unauthenticated());
+        mvc.perform(post("/verify").with(csrf()).param("token", emailedToken("new@example.com", "/verify?token=")))
+            .andExpect(redirectedUrl("/login"));
         mvc.perform(formLogin().user("email", "new@example.com").password(PASSWORD)).andExpect(authenticated());
     }
 
@@ -170,7 +261,8 @@ class PortalTests {
             }
         }
         mvc.perform(get("/admin").with(as(admin))).andExpect(status().isOk());
-        for (String path : new String[] {"/", "/login", "/register"}) {
+        for (String path : new String[] {"/", "/login", "/register", "/forgot", "/verify/resend",
+                "/verify?token=x", "/reset?token=x"}) {
             mvc.perform(get(path)).andExpect(status().isOk());
         }
         // real forms must carry the CSRF token, or sign-in would fail in a browser

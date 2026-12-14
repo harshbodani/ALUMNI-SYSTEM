@@ -44,7 +44,9 @@ public class AdminBootstrap implements ApplicationRunner {
             log.warn("ADMIN_PASSWORD must be at least 12 characters, so no admin was created");
             return;
         }
-        users.save(new User("Administrator", email, encoder.encode(password), Role.ADMIN, Status.APPROVED));
+        User admin = new User("Administrator", email, encoder.encode(password), Role.ADMIN, Status.APPROVED);
+        admin.setEmailVerified(true);
+        users.save(admin);
         log.info("Admin account created");
     }
 }

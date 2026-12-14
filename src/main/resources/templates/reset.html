@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('New password')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+<div th:replace="~{layout :: alerts}"></div>
+<form class="card narrow" th:action="@{/reset}" method="post">
+  <h1>Choose a new password</h1>
+  <input type="hidden" name="token" th:value="${token}">
+  <label>New password (10 characters or more) <input type="password" name="password" required minlength="10" maxlength="72" autocomplete="new-password"></label>
+  <button>Change password</button>
+</form>
+</main>
+</body>
+</html>

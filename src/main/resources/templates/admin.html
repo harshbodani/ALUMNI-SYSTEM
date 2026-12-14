@@ -10,7 +10,7 @@
 <p class="muted" th:if="${pending.isEmpty()}">Nobody is waiting.</p>
 <article class="card" th:each="u : ${pending}">
   <h3 th:text="${u.name}"></h3>
-  <p class="muted" th:text="${u.email} + ' · ' + ${u.role}"></p>
+  <p class="muted" th:text="${u.email} + ' · ' + ${u.role} + (${u.emailVerified} ? '' : ' · email not confirmed')"></p>
   <form class="row" th:action="@{/admin/users/{id}(id=${u.id})}" method="post">
     <button name="approve" value="true">Approve</button>
     <button name="approve" value="false" class="secondary">Reject</button>

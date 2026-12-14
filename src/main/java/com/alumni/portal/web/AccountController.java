@@ -2,7 +2,10 @@ package com.alumni.portal.web;
 
 import com.alumni.portal.model.*;
 import com.alumni.portal.repo.UserRepository;
+import com.alumni.portal.service.AccountEmails;
 import com.alumni.portal.service.CurrentUser;
+import com.alumni.portal.service.RateLimiter;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.nio.charset.StandardCharsets;
 import java.security.Principal;
@@ -21,7 +24,13 @@ public class AccountController {
     private final PasswordEncoder encoder;
     private final CurrentUser current;
 
-    public AccountController(UserRepository users, PasswordEncoder encoder, CurrentUser current) {
+    private final AccountEmails accountEmails;
+    private final RateLimiter limiter;
+
+    public AccountController(UserRepository users, PasswordEncoder encoder, CurrentUser current,
+                             AccountEmails accountEmails, RateLimiter limiter) {
+        this.accountEmails = accountEmails;
+        this.limiter = limiter;
         this.users = users;
         this.encoder = encoder;
         this.current = current;
@@ -38,7 +47,7 @@ public class AccountController {
 
     @PostMapping("/register")
     String register(@Valid @ModelAttribute("form") Forms.Register form, BindingResult result,
-                    Model model, RedirectAttributes flash) {
+                    HttpServletRequest request, Model model, RedirectAttributes flash) {
         // Nobody can sign themselves up as an admin. BCrypt reads at most 72 bytes.
         if (result.hasErrors() || form.role() == Role.ADMIN
                 || form.password().getBytes(StandardCharsets.UTF_8).length > 72) {
@@ -46,19 +55,27 @@ public class AccountController {
                 "Check your details. The password needs 10 to 72 characters and the email must be valid.");
             return "register";
         }
+        if (!limiter.allowIp(request.getRemoteAddr())) {
+            model.addAttribute("error", "Too many requests from your network. Try again in an hour.");
+            return "register";
+        }
         String email = form.email().trim().toLowerCase(Locale.ROOT);
         String hash = encoder.encode(form.password());
         // Same message whether or not the email is taken, so accounts cannot be discovered.
-        if (!users.existsByEmail(email)) {
+        var existing = users.findByEmail(email);
+        if (existing.isPresent()) {
+            accountEmails.alreadyRegistered(existing.get());
+        } else {
             User user = new User(form.name().trim(), email, hash, form.role(), Status.PENDING);
             user.setSkills(form.skills());
             try {
-                users.save(user);
+                accountEmails.verification(users.save(user));
             } catch (DataIntegrityViolationException alreadyRegistered) {
                 // two submissions at once: the first one wins
             }
         }
-        flash.addFlashAttribute("message", "Registration received. You can sign in once an admin approves it.");
+        flash.addFlashAttribute("message",
+            "Check your email to confirm your address. You can sign in once an admin also approves the account.");
         return "redirect:/login";
     }
 

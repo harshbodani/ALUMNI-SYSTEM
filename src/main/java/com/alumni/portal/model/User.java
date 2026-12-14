@@ -20,6 +20,8 @@ public class User {
     private String linkedin;
     private String bio;
     private boolean mentorAvailable;
+    private boolean emailVerified;
+    private int sessionVersion;
     private LocalDateTime createdAt = LocalDateTime.now();
 
     protected User() {}
@@ -37,6 +39,15 @@ public class User {
     public void setName(String name) { this.name = name; }
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }
+    public boolean isEmailVerified() { return emailVerified; }
+    public void setEmailVerified(boolean emailVerified) { this.emailVerified = emailVerified; }
+    public int getSessionVersion() { return sessionVersion; }
+
+    /** Also signs out every existing session. */
+    public void changePassword(String newHash) {
+        this.passwordHash = newHash;
+        this.sessionVersion++;
+    }
     public Role getRole() { return role; }
     public Status getStatus() { return status; }
     public void setStatus(Status status) { this.status = status; }

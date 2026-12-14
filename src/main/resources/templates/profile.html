@@ -17,6 +17,13 @@
   <label class="check" th:if="${me.role.name() == 'ALUMNI'}"><input type="checkbox" name="mentorAvailable" value="true" th:checked="${me.mentorAvailable}"> I am available to mentor students</label>
   <button>Save</button>
 </form>
+<form class="card" th:if="${me.role.name() != 'ADMIN'}" th:action="@{/account/delete}" method="post">
+  <h2>Delete account</h2>
+  <p class="muted">This permanently removes your profile, posts, mentorship requests, jobs, events and RSVPs. It cannot be undone.</p>
+  <label>Your password <input type="password" name="password" required autocomplete="current-password"></label>
+  <label class="check"><input type="checkbox" name="confirm" value="true" required> Yes, delete my account</label>
+  <button class="danger">Delete my account</button>
+</form>
 </main>
 </body>
 </html>

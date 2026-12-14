@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Forgot password')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+<div th:replace="~{layout :: alerts}"></div>
+<form class="card narrow" th:action="@{/forgot}" method="post">
+  <h1>Forgot your password?</h1>
+  <label>Email <input type="email" name="email" required></label>
+  <button>Send reset link</button>
+</form>
+</main>
+</body>
+</html>

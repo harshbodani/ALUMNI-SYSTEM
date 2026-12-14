@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Resend confirmation')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+<div th:replace="~{layout :: alerts}"></div>
+<form class="card narrow" th:action="@{/verify/resend}" method="post">
+  <h1>Resend confirmation</h1>
+  <label>Email <input type="email" name="email" required></label>
+  <button>Send link</button>
+</form>
+</main>
+</body>
+</html>

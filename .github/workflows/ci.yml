@@ -1,7 +1,6 @@
 name: CI
 on:
   push:
-    branches: [main]
   pull_request:
 permissions:
   contents: read
@@ -33,5 +32,10 @@ jobs:
           SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/alumni
           SPRING_DATASOURCE_USERNAME: alumni
           SPRING_DATASOURCE_PASSWORD: ci-only
+      - name: Start the app and load a page
+        run: |
+          java -jar target/portal.jar --spring.profiles.active=dev > app.log 2>&1 &
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8080/login > /dev/null || { cat app.log; exit 1; }
+          kill $!
       - name: Build the Docker image
         run: docker build -t alumni-portal .

@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Confirm email')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+<div th:replace="~{layout :: alerts}"></div>
+<form class="card narrow" th:action="@{/verify}" method="post">
+  <h1>Confirm your email</h1>
+  <input type="hidden" name="token" th:value="${token}">
+  <button>Confirm</button>
+</form>
+</main>
+</body>
+</html>

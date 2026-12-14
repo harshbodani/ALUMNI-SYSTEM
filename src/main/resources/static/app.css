@@ -29,3 +29,4 @@ img { max-width:100%; border-radius:8px; }
 .alert.bad { border-color:#c0392b; }
 .hero { text-align:center; padding:56px 0; }
 .hero h1 { font-size:2.2rem; line-height:1.2; }
+button.danger { background:#c0392b; border-color:#c0392b; color:#fff; }

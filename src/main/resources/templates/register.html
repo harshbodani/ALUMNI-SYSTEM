@@ -7,7 +7,7 @@
 <div th:replace="~{layout :: alerts}"></div>
 <form class="card narrow" th:action="@{/register}" method="post">
   <h1>Create an account</h1>
-  <p class="muted">An admin checks every registration before you can sign in.</p>
+  <p class="muted">You confirm your email, then an admin checks the registration before you can sign in.</p>
   <label>Full name <input name="name" required maxlength="100"></label>
   <label>Email <input type="email" name="email" required maxlength="254"></label>
   <label>Password (10 characters or more) <input type="password" name="password" required minlength="10" maxlength="72" autocomplete="new-password"></label>
